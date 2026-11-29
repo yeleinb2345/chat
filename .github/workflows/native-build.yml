@@ -1,0 +1,190 @@
+name: Signal Shore Native
+run-name: Native ${{ inputs.platform || 'all' }} · ${{ github.head_ref || github.ref_name }}
+'on':
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: Optional public HTTPS server root (leave empty for first-run setup)
+        required: false
+        type: string
+      platform:
+        description: Native platform
+        type: choice
+        required: true
+        options: [windows, android, ios, all]
+        default: windows
+      ios_sign:
+        description: Apple signing (Ad Hoc needs your certificate and registered devices)
+        type: choice
+        options: [unsigned, adhoc]
+        default: unsigned
+      android_sign:
+        description: Android signing (release uses your private environment)
+        type: choice
+        options: [test, release]
+        default: test
+permissions:
+  contents: read
+env:
+  SITE: ${{ inputs.server_url }}
+  PYTHONUTF8: "1"
+jobs:
+  input:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'shore-native/first-build')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate preset and protected-branch requirements
+        env:
+          TARGET: ${{ inputs.platform || 'all' }}
+          ANDROID_SIGN: ${{ inputs.android_sign || 'test' }}
+          IOS_SIGN: ${{ inputs.ios_sign || 'unsigned' }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 native/ci/validate.py
+  windows:
+    needs: input
+    if: github.event_name == 'pull_request' || inputs.platform == 'windows' || inputs.platform == 'all'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compile, start and hash WinForms executable
+        shell: powershell
+        run: |
+          if ([string]::IsNullOrEmpty($env:SITE)) {
+            .\native\windows\build.ps1 -NoPreset -OutputDir dist/windows
+          } else {
+            .\native\windows\build.ps1 -ServerUrl $env:SITE -OutputDir dist/windows
+          }
+          $exe=(Resolve-Path 'dist/windows/SignalShore.exe').Path
+          $p=Start-Process -FilePath $exe -ArgumentList '--smoke-ui' -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'The native Windows control test failed.' }
+          python native/ci/stamp.py $exe --sign windows-unsigned
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SignalShore-Windows
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/windows/SignalShore.exe
+            dist/windows/SignalShore.exe.json
+  android_test:
+    needs: input
+    if: github.event_name == 'pull_request' || ((inputs.platform == 'android' || inputs.platform == 'all') && (inputs.android_sign || 'test') == 'test')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Ensure Android platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile, align and sign Android APK
+        run: python3 native/android/build.py --out dist/android --sdk "$ANDROID_HOME" --jdk "$JAVA_HOME_17_X64" --site "$SITE"
+      - run: python3 native/ci/stamp.py dist/android/SignalShore-Android.apk --sign android-test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SignalShore-Android-test
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/android/SignalShore-Android.apk
+            dist/android/verification.json
+            dist/android/SignalShore-Android.apk.json
+  android_release:
+    needs: input
+    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'android' || inputs.platform == 'all') && inputs.android_sign == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: android-signing
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Ensure Android platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compile, align and sign Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SHORE_SIGN_STOREPASS: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          SHORE_SIGN_KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SIGN_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+        run: python3 native/ci/android_release.py
+      - run: python3 native/ci/stamp.py dist/android/SignalShore-Android.apk --sign android-release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SignalShore-Android-release
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/android/SignalShore-Android.apk
+            dist/android/verification.json
+            dist/android/SignalShore-Android.apk.json
+  ios_unsigned:
+    needs: input
+    if: github.event_name == 'pull_request' || ((inputs.platform == 'ios' || inputs.platform == 'all') && (inputs.ios_sign || 'unsigned') == 'unsigned')
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compile device UIKit app with Xcode and package IPA
+        env:
+          IOS_DEFAULT_SITE: ${{ inputs.server_url }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'org.signalshore.client' }}
+        run: bash native/ios/build-ios.sh unsigned
+      - run: python3 native/ci/stamp.py native/ios/build/SignalShore-unsigned.ipa --sign ios-unsigned
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SignalShore-iOS-unsigned
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            native/ios/build/SignalShore-unsigned.ipa
+            native/ios/build/SignalShore-unsigned.ipa.json
+            native/ios/build/SignalShore-unsigned.verification.json
+  ios_adhoc:
+    needs: input
+    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'ios' || inputs.platform == 'all') && inputs.ios_sign == 'adhoc'
+    runs-on: macos-15
+    timeout-minutes: 25
+    environment: ios-signing
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compile device UIKit app with Xcode and package IPA
+        env:
+          IOS_DEFAULT_SITE: ${{ inputs.server_url }}
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'org.signalshore.client' }}
+          IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          IOS_CERT_P12_PASSWORD: ${{ secrets.IOS_CERT_P12_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: bash native/ios/build-ios.sh adhoc
+      - run: python3 native/ci/stamp.py native/ios/build/SignalShore-adhoc.ipa --sign ios-adhoc
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SignalShore-iOS-adhoc
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            native/ios/build/SignalShore-adhoc.ipa
+            native/ios/build/SignalShore-adhoc.ipa.json
+            native/ios/build/SignalShore-adhoc.verification.json

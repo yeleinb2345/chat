@@ -1,0 +1,33 @@
+﻿using System;using System.Drawing;using System.Windows.Forms;using System.Collections.Generic;using System.Linq;using System.Threading.Tasks;using System.Diagnostics;
+namespace Shore{
+using Row=Dictionary<string,object>;
+internal sealed class CloudPane:UserControl{
+ readonly Cloud git=new Cloud();readonly CheckBox blank=new CheckBox{Text="不预填，安装后自己填",AutoSize=true,ForeColor=Skin.White};readonly TextBox repo=Skin.T("",200),rf=Skin.T("main",115),token=Skin.T("",285),address=Skin.T("",260);readonly ComboBox ios=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=89},android=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=85};readonly ComboBox platform=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=88};readonly ListView runs=Skin.List("构建","分支","状态","提交时间"),art=Skin.List("构建产物","状态","大小");readonly Label info=Skin.L("尚未查询。",9);readonly Func<string> site;readonly Action<string> say;string loadedRepo="";long runId=0;bool busy;
+ internal CloudPane(Func<string> root,Action<string> status){
+   Dock=DockStyle.Fill;site=root;say=status;BackColor=Skin.Ink;var g=Skin.Grid();g.AutoScroll=true;Controls.Add(g);Skin.Add(g,Skin.L("云端打包",19,true));Skin.Add(g,Skin.L("在自己的仓库运行 GitHub Actions。客户端不会创建仓库，也不会上传源码。",9));
+   var r1=Skin.Flow();r1.Controls.Add(Skin.L("仓库",9));repo.AccessibleName="GitHub 仓库 owner/repo";r1.Controls.Add(repo);r1.Controls.Add(Skin.L("分支 / 标签",9));r1.Controls.Add(rf);platform.Items.AddRange(new[]{"windows","android","ios","all"});platform.SelectedIndex=0;r1.Controls.Add(Skin.L("平台",9));r1.Controls.Add(platform);Skin.Add(g,r1);
+   var r2=Skin.Flow();r2.Controls.Add(Skin.L("内置服务器",9));address.Text="";try{address.Text=J.CloudServer(site()).GetLeftPart(UriPartial.Authority);}catch(Friendly){}address.AccessibleName="要写入客户端的服务器根地址";r2.Controls.Add(address);var use=Skin.Btn("使用当前站点",(s,e)=>address.Text=site());r2.Controls.Add(use);r2.Controls.Add(blank);blank.CheckedChanged+=(s,e)=>{address.Enabled=use.Enabled=!blank.Checked;};Skin.Add(g,r2);var sig=Skin.Flow();sig.Controls.Add(Skin.L("iOS 签名",9));ios.Items.AddRange(new[]{"unsigned","adhoc"});ios.SelectedIndex=0;sig.Controls.Add(ios);sig.Controls.Add(Skin.L("Android 签名",9));android.Items.AddRange(new[]{"test","release"});android.SelectedIndex=0;sig.Controls.Add(android);Skin.Add(g,sig);
+   token.UseSystemPasswordChar=true;token.AccessibleName="GitHub fine-grained token，仅存内存";var r3=Skin.Flow();r3.Controls.Add(Skin.L("GitHub Token",9));r3.Controls.Add(token);r3.Controls.Add(Skin.Btn("清除令牌",(s,e)=>{token.Clear();say("已清除输入的 GitHub 令牌。");}));Skin.Add(g,r3);
+   Skin.Add(g,Skin.L("新仓库：请先把 NativeCloudProject.zip 解压，将内容（含 .github）提交到默认分支根目录。\n令牌仅需所选仓库的 Actions 写入权限；查看需读取。不要把令牌交给服务器或写进工作流。",9));
+   var buttons=Skin.Flow();buttons.Controls.Add(Skin.Btn("检查工作流",(s,e)=>Job(async()=>{var r=await git.Check(Repo(),token.Text);say("已找到 "+r.S("path")+" · "+r.S("state"));})));buttons.Controls.Add(Skin.Btn("提交构建…",(s,e)=>Start(),true));buttons.Controls.Add(Skin.Btn("查询最近构建",(s,e)=>Job(RefreshRuns)));Skin.Add(g,buttons);
+   var split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Horizontal,BackColor=Skin.Ink,SplitterWidth=7,Panel1MinSize=32,Panel2MinSize=32};split.Panel1.Controls.Add(runs);split.Panel2.Controls.Add(art);Skin.Add(g,split,true);
+   runs.Columns[0].Width=115;runs.Columns[1].Width=165;runs.Columns[2].Width=145;art.Columns[0].Width=270;art.Columns[1].Width=125;art.Columns[2].Width=130;runs.AccessibleName="最近云构建";art.AccessibleName="当前构建产物";
+   runs.SelectedIndexChanged+=(s,e)=>{runId=0;art.Items.Clear();if(runs.SelectedItems.Count==1)runId=(long)runs.SelectedItems[0].Tag;info.Text=runId>0?"已选构建 #"+runId:"未选择构建";};
+   repo.TextChanged+=(s,e)=>{loadedRepo="";runId=0;runs.Items.Clear();art.Items.Clear();};
+   var links=Skin.Flow();links.Controls.Add(Skin.Btn("查看产物",(s,e)=>Job(Artifacts)));links.Controls.Add(Skin.Btn("GitHub 构建页",(s,e)=>Visit(false)));links.Controls.Add(Skin.Btn("下载所选产物 ↗",(s,e)=>Visit(true)));Skin.Add(g,links);Skin.Add(g,info);
+ }
+ string Repo(){return J.Repo(repo.Text);}
+ void Job(Func<Task> work){if(busy)return;ProcessJob(work);}
+ async void ProcessJob(Func<Task> work){busy=true;Enabled=false;try{await work();}catch(Friendly e){say(e.Message);}catch(Exception){say("云端请求未完成。请检查权限、网络和 GitHub 服务状态。");}finally{if(!IsDisposed)Enabled=true;busy=false;}}
+ void Start(){if(busy)return;try{
+  var r=Repo();var name=J.Ref(rf.Text);var p=(string)platform.SelectedItem;var isign=(string)ios.SelectedItem;var asign=(string)android.SelectedItem;bool noPreset=blank.Checked;var body=Cloud.Payload(name,p,noPreset?"":address.Text,isign,asign,noPreset);string url=body.Obj("inputs").S("server_url");if(token.TextLength==0)throw new Friendly("请填写仅授权目标仓库的 GitHub 令牌。");
+  if(!Skin.Ask(this,"向 GitHub 提交一次构建？\n\n仓库："+r+"\n工作流："+Cloud.Workflow+"\n分支 / 标签："+name+"\n平台："+p+"\niOS 签名："+isign+"   Android 签名："+asign+"\n客户端连接："+(noPreset?"不预填，安装后自己填":url)+"\n\n构建会消耗该仓库的 Actions 配额。只对你信任的仓库和分支执行。"))return;
+  Job(async()=>{if(!noPreset)await J.CheckPublicDns(J.CloudServer(url));await git.Check(r,token.Text);await git.Dispatch(r,token.Text,body,noPreset);say("GitHub 已接收构建请求；点击查询查看队列。");info.Text="已提交，GitHub 分配运行编号可能需要片刻。";});
+ }catch(Friendly e){say(e.Message);}}
+ async Task RefreshRuns(){string r=Repo();var d=await git.Runs(r,token.Text);runs.Items.Clear();art.Items.Clear();loadedRepo=r;runId=0;foreach(var x in d.Rows("workflow_runs")){long id=x.N("id");if(id<=0)continue;var state=x.S("status");if(x.S("conclusion")!="")state+=" · "+x.S("conclusion");var it=new ListViewItem(new[]{"#"+x.N("run_number"),x.S("head_branch"),state,Skin.Date(x.S("created_at"))});it.Tag=id;runs.Items.Add(it);}say("已获取最近 "+runs.Items.Count+" 次手动构建。");}
+ void Selected(){if(runId<=0||loadedRepo!=Repo())throw new Friendly("先查询并选择这个仓库的一条构建记录。");}
+ async Task Artifacts(){Selected();var id=runId;var d=await git.Artifacts(loadedRepo,id,token.Text);art.Items.Clear();foreach(var x in d.Rows("artifacts")){long aid=x.N("id");if(aid<=0)continue;var it=new ListViewItem(new[]{x.S("name"),x.B("expired")?"已过期":"可下载",Math.Round(x.N("size_in_bytes")/1024.0,1)+" KB"});it.Tag=x.B("expired")?0L:aid;art.Items.Add(it);}say(art.Items.Count>0?"已列出产物。下载将打开经过验证的 GitHub 官方地址。":"此构建暂时未提供产物。");}
+ void Visit(bool file){try{Selected();long id=0;if(file){if(art.SelectedItems.Count!=1||(id=(long)art.SelectedItems[0].Tag)<=0)throw new Friendly("请先选择未过期的构建产物。");}string url=Cloud.Web(loadedRepo,runId,id);Process.Start(new ProcessStartInfo(url){UseShellExecute=true});}catch(Friendly e){say(e.Message);}catch(Exception){say("无法打开系统默认浏览器。");}}
+ internal void Shut(){token.Clear();git.Dispose();}
+}
+}

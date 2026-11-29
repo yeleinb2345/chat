@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">频岸 Studio</string>
+  <string name="initial_site" translatable="false"></string>
+  <style name="ShoreTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:fontFamily">sans</item><item name="android:colorAccent">#9BE8BD</item>
+    <item name="android:colorBackground">#101513</item><item name="android:windowBackground">#101513</item>
+    <item name="android:statusBarColor">#101513</item><item name="android:navigationBarColor">#101513</item>
+    <item name="android:windowActionModeOverlay">true</item>
+  </style>
+</resources>

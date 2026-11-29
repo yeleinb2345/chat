@@ -1,0 +1,8 @@
+*.sh text eol=lf
+*.yml text eol=lf
+*.cs text
+*.java text
+*.m text
+*.h text
+*.png binary
+*.ico binary
