@@ -1,0 +1,31 @@
+// !$*UTF8*$!
+{archiveVersion=1;classes={};objectVersion=56;objects={
+6B0D31C0D563223024DA4569 = {isa=PBXFileReference; lastKnownFileType=sourcecode.c.objc; path="Shore.m"; sourceTree="<group>";};
+594FD1615A341C77829E83ED = {isa=PBXFileReference; lastKnownFileType=sourcecode.c.h; path="Platform.h"; sourceTree="<group>";};
+0112DAE3F84CB4DF5179BE01 = {isa=PBXFileReference; lastKnownFileType=text.plist.xml; path="Info.plist"; sourceTree="<group>";};
+05FAC94380A70241F23780E7 = {isa=PBXFileReference; lastKnownFileType=folder.assetcatalog; path="Assets.xcassets"; sourceTree="<group>";};
+7D1043473D55BFA90E8530D3 = {isa=PBXFileReference; lastKnownFileType=wrapper.application; path="SignalShore.app"; sourceTree=BUILT_PRODUCTS_DIR;};
+B4B5BABF2DDB455E44208CA4 = {isa=PBXFileReference; lastKnownFileType=wrapper.framework; path="System/Library/Frameworks/UIKit.framework"; sourceTree=SDKROOT;};
+FDDE6AFA94415E200D1CC905 = {isa=PBXFileReference; lastKnownFileType=wrapper.framework; path="System/Library/Frameworks/Foundation.framework"; sourceTree=SDKROOT;};
+F25CE1B8A399BD8621A57427 = {isa=PBXFileReference; lastKnownFileType=wrapper.framework; path="System/Library/Frameworks/Security.framework"; sourceTree=SDKROOT;};
+265CB2AD5C758C247CC1C5D4 = {isa=PBXBuildFile; fileRef=6B0D31C0D563223024DA4569;};
+C76BB359A0BE8C81FFCFDB04 = {isa=PBXBuildFile; fileRef=05FAC94380A70241F23780E7;};
+9AAB901856EBB49FC270E551 = {isa=PBXBuildFile; fileRef=B4B5BABF2DDB455E44208CA4;};
+66788D55D096F7BBE8122FDD = {isa=PBXBuildFile; fileRef=FDDE6AFA94415E200D1CC905;};
+086F5E9C243A585DDBA4B883 = {isa=PBXBuildFile; fileRef=F25CE1B8A399BD8621A57427;};
+BCE16DD0260827ECF338C787 = {isa=PBXGroup; path=Sources; sourceTree="<group>"; children=(6B0D31C0D563223024DA4569,594FD1615A341C77829E83ED);};
+7561BFB015D8F536760CB671 = {isa=PBXGroup; name=Frameworks; sourceTree="<group>"; children=(B4B5BABF2DDB455E44208CA4,FDDE6AFA94415E200D1CC905,F25CE1B8A399BD8621A57427);};
+FBDC4F23F93125BBEEAE800C = {isa=PBXGroup; name=Products; sourceTree="<group>"; children=(7D1043473D55BFA90E8530D3);};
+DC76E9F0C0006E8F919E0C51 = {isa=PBXGroup; sourceTree="<group>"; children=(BCE16DD0260827ECF338C787,05FAC94380A70241F23780E7,0112DAE3F84CB4DF5179BE01,7561BFB015D8F536760CB671,FBDC4F23F93125BBEEAE800C);};
+36D0981B3375D78BE03EA987 = {isa=PBXSourcesBuildPhase; buildActionMask=2147483647; runOnlyForDeploymentPostprocessing=0; files=(265CB2AD5C758C247CC1C5D4);};
+4F0AA52D656A3D75867F784B = {isa=PBXFrameworksBuildPhase; buildActionMask=2147483647; runOnlyForDeploymentPostprocessing=0; files=(9AAB901856EBB49FC270E551,66788D55D096F7BBE8122FDD,086F5E9C243A585DDBA4B883);};
+0189424A5A60FED329FA868E = {isa=PBXResourcesBuildPhase; buildActionMask=2147483647; runOnlyForDeploymentPostprocessing=0; files=(C76BB359A0BE8C81FFCFDB04);};
+89E1FD6268CC0F221A2BE178 = {isa=XCBuildConfiguration; name=Debug; buildSettings={ SDKROOT=iphoneos; IPHONEOS_DEPLOYMENT_TARGET=15.0; CLANG_ENABLE_MODULES=YES; CLANG_ENABLE_OBJC_ARC=YES; GCC_C_LANGUAGE_STANDARD=gnu17; GCC_OPTIMIZATION_LEVEL=0;};};
+7082CC0B6FC1282FCEABD07A = {isa=XCBuildConfiguration; name=Debug; buildSettings={ ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon; CLANG_ENABLE_OBJC_ARC=YES; CODE_SIGN_STYLE=Automatic; CURRENT_PROJECT_VERSION=1; GENERATE_INFOPLIST_FILE=NO; INFOPLIST_FILE=Info.plist; IPHONEOS_DEPLOYMENT_TARGET=15.0; MARKETING_VERSION=1.0; PRODUCT_BUNDLE_IDENTIFIER=org.signalshore.client; PRODUCT_NAME=SignalShore; SHORE_DEFAULT_SITE=""; SKIP_INSTALL=NO; SUPPORTED_PLATFORMS="iphoneos iphonesimulator"; SUPPORTS_MACCATALYST=NO; TARGETED_DEVICE_FAMILY=1;};};
+E6DE6C99132752C914FEF632 = {isa=XCBuildConfiguration; name=Release; buildSettings={ SDKROOT=iphoneos; IPHONEOS_DEPLOYMENT_TARGET=15.0; CLANG_ENABLE_MODULES=YES; CLANG_ENABLE_OBJC_ARC=YES; GCC_C_LANGUAGE_STANDARD=gnu17; GCC_OPTIMIZATION_LEVEL=s;};};
+639A7CA24D39909E713B47F7 = {isa=XCBuildConfiguration; name=Release; buildSettings={ ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon; CLANG_ENABLE_OBJC_ARC=YES; CODE_SIGN_STYLE=Automatic; CURRENT_PROJECT_VERSION=1; GENERATE_INFOPLIST_FILE=NO; INFOPLIST_FILE=Info.plist; IPHONEOS_DEPLOYMENT_TARGET=15.0; MARKETING_VERSION=1.0; PRODUCT_BUNDLE_IDENTIFIER=org.signalshore.client; PRODUCT_NAME=SignalShore; SHORE_DEFAULT_SITE=""; SKIP_INSTALL=NO; SUPPORTED_PLATFORMS="iphoneos iphonesimulator"; SUPPORTS_MACCATALYST=NO; TARGETED_DEVICE_FAMILY=1;};};
+862894B703A6DEDF96A9DD6C = {isa=XCConfigurationList; buildConfigurations=(89E1FD6268CC0F221A2BE178,E6DE6C99132752C914FEF632);defaultConfigurationIsVisible=0;defaultConfigurationName=Release;};
+C57128001CE614BF8549D6BB = {isa=XCConfigurationList; buildConfigurations=(7082CC0B6FC1282FCEABD07A,639A7CA24D39909E713B47F7);defaultConfigurationIsVisible=0;defaultConfigurationName=Release;};
+0E8A3AD980EC179856012B7E = {isa=PBXNativeTarget; name=SignalShore;productName=SignalShore;productType="com.apple.product-type.application";productReference=7D1043473D55BFA90E8530D3;buildConfigurationList=C57128001CE614BF8549D6BB;buildPhases=(36D0981B3375D78BE03EA987,4F0AA52D656A3D75867F784B,0189424A5A60FED329FA868E);buildRules=();dependencies=();};
+98F54143AB4E86B28C3AFEE0 = {isa=PBXProject; attributes={LastUpgradeCheck=1600;}; buildConfigurationList=862894B703A6DEDF96A9DD6C;compatibilityVersion="Xcode 14.0";developmentRegion=en;hasScannedForEncodings=0;knownRegions=(en,Base,"zh-Hans");mainGroup=DC76E9F0C0006E8F919E0C51;productRefGroup=FBDC4F23F93125BBEEAE800C;projectDirPath="";projectRoot="";targets=(0E8A3AD980EC179856012B7E);};
+};rootObject=98F54143AB4E86B28C3AFEE0;}
